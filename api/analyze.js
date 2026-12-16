@@ -19,8 +19,6 @@ export default async function handler(req, res) {
   try {
     const rawQuery = String(req.query.query || req.query.q || "").trim();
     const rawSymbol = String(req.query.symbol || "").trim().toUpperCase();
-    // TEMPORAIRE : régénération des données préchargées. À retirer juste après.
-    const fresh = String(req.query.fresh || "") === "1";
 
     if (!rawQuery && !rawSymbol) {
       return res.status(400).json({
@@ -32,14 +30,14 @@ export default async function handler(req, res) {
     // 1) PRIORITÉ ABSOLUE PRELOAD
     // =========================
 
-    if (!fresh && rawSymbol && PRELOADED_ANALYSES[rawSymbol]) {
+    if (rawSymbol && PRELOADED_ANALYSES[rawSymbol]) {
       return res.status(200).json({
         ...PRELOADED_ANALYSES[rawSymbol],
         source: "preloaded"
       });
     }
 
-    const preloadedMatch = fresh ? null : findPreloadedAnalysis(rawQuery || rawSymbol);
+    const preloadedMatch = findPreloadedAnalysis(rawQuery || rawSymbol);
     if (preloadedMatch) {
       return res.status(200).json({
         ...preloadedMatch,
@@ -160,7 +158,7 @@ export default async function handler(req, res) {
     }
 
     // Recheck preload après résolution du symbole
-    if (!fresh && PRELOADED_ANALYSES[symbol]) {
+    if (PRELOADED_ANALYSES[symbol]) {
       return res.status(200).json({
         ...PRELOADED_ANALYSES[symbol],
         source: "preloaded"
@@ -171,7 +169,6 @@ export default async function handler(req, res) {
     const now = Date.now();
 
     if (
-      !fresh &&
       ANALYZE_CACHE[cacheKey] &&
       now - ANALYZE_CACHE[cacheKey].createdAt < ONE_DAY
     ) {
