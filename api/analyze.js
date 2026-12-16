@@ -286,12 +286,14 @@ export default async function handler(req, res) {
         ? netIncome / shares
         : null;
 
+    // Correctif : sharesOutstanding est souvent absent du profil FMP,
+    // le PER retombait alors à null. Repli sur capitalisation / bénéfice net.
     const peRatio =
-      price !== null &&
-      eps !== null &&
-      eps > 0
+      price !== null && eps !== null && eps > 0
         ? price / eps
-        : null;
+        : marketCap !== null && netIncome !== null && netIncome > 0
+          ? marketCap / netIncome
+          : null;
 
     const priceToSales =
       marketCap !== null &&
@@ -450,7 +452,23 @@ export default async function handler(req, res) {
         currentRatio,
         debtEquity,
         fcf: freeCashFlow,
-        peRatio
+        peRatio,
+        // Champs déjà calculés plus haut. Lus par l'outil : netIncome, priceToFcf, fcfYield. Les autres préparent une V2.
+        grossMargin,
+        operatingMargin,
+        fcfMargin,
+        cashConversion,
+        cashToDebt,
+        priceToSales,
+        priceToBook,
+        priceToFcf,
+        fcfYield,
+        revenue,
+        netIncome,
+        totalDebt,
+        cash: cashEq,
+        equity,
+        fiscalDate: i0.date || null
       },
       scores: {
         global: finalScore,
